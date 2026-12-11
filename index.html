@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gallery</title>
+  <meta name="description" content="An online gallery of original paintings and works on paper." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="is-loading">
+
+  <!-- Opening curtain -->
+  <div class="curtain" aria-hidden="true">
+    <div class="curtain__inner">
+      <p class="curtain__name" data-artist="name"></p>
+      <p class="curtain__count"><span id="count">0</span>%</p>
+    </div>
+  </div>
+
+  <!-- Custom cursor (pointer devices only) -->
+  <div class="cursor" aria-hidden="true"><span class="cursor__label">View</span></div>
+
+  <!-- Spotlight that follows the pointer when the lights are off -->
+  <div class="spotlight" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a href="#top" class="nav__brand" data-artist="name"></a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#exhibition">Exhibition</a>
+      <a href="#collection">Collection</a>
+      <a href="#about">Studio</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="lights" type="button" aria-pressed="false" aria-label="Turn the gallery lights off">
+      <span class="lights__track"><span class="lights__knob"></span></span>
+      <span class="lights__text">Lights</span>
+    </button>
+  </header>
+
+  <main id="top">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero__text">
+        <p class="eyebrow reveal">Online Gallery · <span data-artist="location"></span></p>
+        <h1 class="hero__title" data-split data-artist="name"></h1>
+        <p class="hero__tagline reveal" data-artist="tagline"></p>
+        <a href="#exhibition" class="hero__cta reveal">
+          <span>Enter the exhibition</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v16m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </a>
+      </div>
+      <div class="hero__stack" aria-hidden="true">
+        <figure class="hero__piece hero__piece--a" data-depth="18"><img alt="" /></figure>
+        <figure class="hero__piece hero__piece--b" data-depth="34"><img alt="" /></figure>
+        <figure class="hero__piece hero__piece--c" data-depth="10"><img alt="" /></figure>
+      </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>Original Paintings</span><i>✺</i><span>Works on Paper</span><i>✺</i><span>Limited Prints</span><i>✺</i><span>Commissions Open</span><i>✺</i>
+        <span>Original Paintings</span><i>✺</i><span>Works on Paper</span><i>✺</i><span>Limited Prints</span><i>✺</i><span>Commissions Open</span><i>✺</i>
+      </div>
+    </div>
+
+    <!-- EXHIBITION: horizontal walk-through hall -->
+    <section class="exhibit" id="exhibition">
+      <div class="exhibit__sticky">
+        <div class="exhibit__head">
+          <p class="eyebrow">Current Exhibition</p>
+          <h2 class="section-title">Selected <em>Works</em></h2>
+          <p class="exhibit__hint">Scroll to walk the hall →</p>
+        </div>
+        <div class="exhibit__track" id="exhibitTrack"></div>
+        <div class="exhibit__progress"><span id="exhibitBar"></span></div>
+      </div>
+    </section>
+
+    <!-- COLLECTION: filterable salon wall -->
+    <section class="collection" id="collection">
+      <div class="collection__head">
+        <div>
+          <p class="eyebrow reveal">The Archive</p>
+          <h2 class="section-title reveal">The <em>Collection</em></h2>
+        </div>
+        <div class="filters reveal" id="filters" role="tablist" aria-label="Filter by series"></div>
+      </div>
+      <div class="masonry" id="masonry"></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="about" id="about">
+      <figure class="about__portrait reveal">
+        <img data-artist-img="portrait" alt="In the studio" />
+        <figcaption>In the studio</figcaption>
+      </figure>
+      <div class="about__text">
+        <p class="eyebrow reveal">The Studio</p>
+        <h2 class="section-title reveal">Behind the <em>canvas</em></h2>
+        <div id="aboutBody"></div>
+        <dl class="stats reveal">
+          <div><dt id="statWorks">0</dt><dd>Works</dd></div>
+          <div><dt id="statSeries">0</dt><dd>Series</dd></div>
+          <div><dt id="statYears">0</dt><dd>Years painting</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="contact" id="contact">
+      <p class="eyebrow reveal">Acquisitions &amp; Commissions</p>
+      <h2 class="contact__title reveal">Let a piece <em>live</em> with you.</h2>
+      <p class="contact__sub reveal">Originals, prints and commissioned work. Write to me and I'll get back within two days.</p>
+      <a class="contact__mail reveal" data-artist-mail></a>
+      <div class="contact__links reveal">
+        <a data-artist-link="instagram" target="_blank" rel="noopener">Instagram ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© <span id="year"></span> <span data-artist="name"></span></span>
+    <span>All artworks are copyright of the artist.</span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Artwork viewer" hidden>
+    <button class="lightbox__close" type="button" aria-label="Close">Close ✕</button>
+    <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Previous artwork">←</button>
+    <figure class="lightbox__stage">
+      <img id="lbImg" alt="" />
+    </figure>
+    <aside class="lightbox__label">
+      <p class="lightbox__index" id="lbIndex"></p>
+      <h3 id="lbTitle"></h3>
+      <p class="lightbox__meta" id="lbMeta"></p>
+      <p class="lightbox__note" id="lbNote"></p>
+      <div class="lightbox__views" id="lbViews"></div>
+      <a class="lightbox__enquire" id="lbEnquire">Enquire about this work →</a>
+    </aside>
+    <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Next artwork">→</button>
+  </div>
+
+  <script src="js/artworks.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
