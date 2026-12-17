@@ -15,7 +15,7 @@ const ARTIST = {
   studio: "Goltoo Arts",
   tagline: "Ink, colour and resin, made by hand.",
   location: "Bengaluru, India",
-  email: "hello@yourname.art",
+  email: "snigdhasiddharth03@gmail.com",
   instagram: "https://instagram.com/yourhandle",
   about: [
     "Snigdha makes everything here by hand, under the studio name Goltoo Arts: fine-line ink drawings, folk-inspired paintings, pastels, and resin jewellery set with real pressed flowers.",
