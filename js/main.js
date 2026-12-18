@@ -1,18 +1,9 @@
 (() => {
   "use strict";
 
-  const $ = (s, el = document) => el.querySelector(s);
-  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const { $, $$, reduceMotion } = Site;
 
-  /* ── Fill in artist details ── */
   document.title = `${ARTIST.name} | Gallery`;
-  $$("[data-artist]").forEach((el) => (el.textContent = ARTIST[el.dataset.artist]));
-  $$("[data-artist-img]").forEach((el) => (el.src = ARTIST[el.dataset.artistImg]));
-  $$("[data-artist-link]").forEach((el) => (el.href = ARTIST[el.dataset.artistLink]));
-  $$("[data-artist-mail]").forEach((el) => { el.href = `mailto:${ARTIST.email}`; el.textContent = ARTIST.email; });
-  $("#year").textContent = new Date().getFullYear();
   $("#aboutBody").innerHTML = ARTIST.about.map((p) => `<p class="body reveal">${p}</p>`).join("");
 
   /* ── Split hero title into animated letters ── */
@@ -28,14 +19,24 @@
   const caption = (a) => [a.medium, a.year].filter(Boolean).join(", ");
 
   const featured = ARTWORKS.filter((a) => a.featured);
+  const byId = (id) => ARTWORKS.find((a) => a.id === id);
+  /* Intrinsic sizes of the catalogue photos, so lazy images reserve their space and
+     links like #walls land in the right place on phones. Most photos are 1200 × 1600. */
+  const SIZES = { "buddha-1": [900, 1600], "kalam-1": [960, 1370], "portrait-laugh-1": [1205, 1600],
+    "warli-1": [1, 1], "earrings-red-1": [1, 1], "earrings-violet-1": [1, 1], "keychain-1": [1, 1], "pendant-1": [1, 1] };
+  const dims = (src) => {
+    const [w, h] = SIZES[(src.match(/([\w-]+)\.jpg$/) || [])[1]] || [1200, 1600];
+    return `width="${w}" height="${h}"`;
+  };
+  const deckWorks = (typeof HERO_DECK !== "undefined" ? HERO_DECK.map(byId).filter(Boolean) : featured).slice(0, 8);
   /* The styled photo (on the wall, on the stand) when there is one, else the artwork itself. */
   const wallOf = (a) => (a.views && a.views[1] ? a.views[1].src : a.image);
 
-  /* ── Hero deck: featured works as a loose stack of cards ── */
+  /* ── Hero deck: up to 8 works as a loose stack of cards ── */
   const deck = $("#deck");
-  deck.innerHTML = featured.map((a, i) => `
+  deck.innerHTML = deckWorks.map((a, i) => `
     <figure class="card" data-id="${a.id}" data-cursor tabindex="0" role="button"
-      aria-label="${a.title}. Press to reveal the artwork" style="--d:${0.45 + i * 0.08}s;z-index:${featured.length - i}">
+      aria-label="${a.title}. Press to reveal the artwork" style="--d:${0.45 + i * 0.08}s;z-index:${deckWorks.length - i}">
       <div class="card__inner">
         <div class="card__face card__face--front"><img src="${wallOf(a)}" alt="" /></div>
         <div class="card__face card__face--back">
@@ -47,7 +48,7 @@
   const cards = $$(".card", deck);
 
   /* Resting pose: stacked, each card a little off the deck. */
-  const loose = [[0, 0, -3], [16, -10, 6], [-20, 8, -8], [12, -16, 4], [-14, 12, -5], [22, -4, 9], [-8, 10, -2]];
+  const loose = [[0, 0, -3], [16, -10, 6], [-20, 8, -8], [12, -16, 4], [-14, 12, -5], [22, -4, 9], [-8, 10, -2], [6, 16, 7]];
   function layoutDeck() {
     const open = deck.classList.contains("is-open");
     const cardW = cards[0] ? cards[0].offsetWidth : 300;
@@ -93,7 +94,7 @@
   };
   const liftCard = (card) => {
     cards.forEach((c) => c.classList.toggle("is-lift", c === card));
-    const a = card && featured.find((w) => w.id === +card.dataset.id);
+    const a = card && deckWorks.find((w) => w.id === +card.dataset.id);
     setHeroBg(a ? wallOf(a) : null);
   };
 
@@ -110,7 +111,7 @@
   /* First press flips a card to the finished photo; a second press opens it in the viewer. */
   function pressCard(card) {
     if (!deck.classList.contains("is-open")) { setDeckOpen(true); liftCard(card); return; }
-    if (card.classList.contains("is-flipped")) { open(+card.dataset.id, featured); return; }
+    if (card.classList.contains("is-flipped")) { open(+card.dataset.id, deckWorks); return; }
     cards.forEach((c) => c.classList.toggle("is-flipped", c === card));
     liftCard(card);
   }
@@ -133,7 +134,7 @@
   const track = $("#exhibitTrack");
   track.innerHTML = featured.map((a, i) => `
     <figure class="work" data-id="${a.id}" data-cursor tabindex="0" role="button" aria-label="View ${a.title}">
-      <div class="work__frame"><img src="${a.image}" alt="${a.title}, ${caption(a)}" loading="lazy" /></div>
+      <div class="work__frame"><img src="${a.image}" ${dims(a.image)} alt="${a.title}, ${caption(a)}" loading="lazy" /></div>
       <figcaption class="work__label">
         <span class="work__num">${String(i + 1).padStart(2, "0")}</span>
         <span class="work__title">${a.title}</span>
@@ -143,6 +144,12 @@
 
   /* ── Collection: filters + masonry ── */
   const masonry = $("#masonry");
+  const customUrl = (piece) => `customize.html?piece=${encodeURIComponent(piece)}`;
+  const customBadge = (a) => `
+          <a class="tile__custom" href="${customUrl(a.customize)}" aria-label="Customise your own ${a.title.toLowerCase()}" title="Customise your own">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4zM18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor"/></svg>
+            <span>Customise</span>
+          </a>`;
   /* Each tile is a little stack: the artwork on top, its wall and styled photos peeking out behind. */
   const peeksOf = (a) => (a.views || []).map((v) => v.src).filter((src) => src !== a.image).slice(0, 3);
   masonry.innerHTML = ARTWORKS.map((a) => `
@@ -151,7 +158,8 @@
         ${peeksOf(a).reverse().map((src, i, all) => `
         <span class="tile__card tile__card--peek" data-peek="${all.length - i}"><img src="${src}" alt="" loading="lazy" /></span>`).join("")}
         <div class="tile__card tile__card--main">
-          <img src="${a.image}" alt="${a.title}, ${caption(a)}" loading="lazy" />
+          <img src="${a.image}" ${dims(a.image)} alt="${a.title}, ${caption(a)}" loading="lazy" />
+          ${a.customize ? customBadge(a) : ""}
           <figcaption class="tile__cap"><strong>${a.title}</strong><span>${a.year || a.series}</span></figcaption>
         </div>
       </div>
@@ -199,16 +207,8 @@
   })(start);
   setTimeout(() => document.body.classList.replace("is-loading", "is-loaded"), 2800); // safety net
 
-  /* ── Scroll reveal + stat count-up ── */
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      e.target.classList.add("is-in");
-      io.unobserve(e.target);
-      if (e.target.classList.contains("stats")) countUp();
-    });
-  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
-  $$(".reveal").forEach((el) => io.observe(el));
+  /* ── Stat count-up when the stats scroll into view ── */
+  $(".stats").addEventListener("reveal", countUp);
 
   function countUp() {
     Object.entries(stats).forEach(([id, end]) => {
@@ -231,8 +231,9 @@
     const distance = track.scrollWidth - innerWidth;
     exhibit.style.height = `${distance + innerHeight}px`;
   }
+  const floatBtn = $(".float-custom");
   function onScroll() {
-    $(".nav").classList.toggle("is-scrolled", scrollY > 40);
+    floatBtn.classList.toggle("is-shown", scrollY > innerHeight * 0.7);
     if (!pinned()) return;
     const rect = exhibit.getBoundingClientRect();
     const distance = track.scrollWidth - innerWidth;
@@ -245,189 +246,20 @@
   addEventListener("load", () => { sizeExhibit(); onScroll(); });
   sizeExhibit(); onScroll();
 
-  /* ── Pointer: custom cursor, hero parallax, spotlight ── */
-  if (finePointer && !reduceMotion) {
-    const cursor = $(".cursor");
-    let mx = innerWidth / 2, my = innerHeight / 2, cx = mx, cy = my;
-    document.body.classList.add("has-cursor");
-    addEventListener("pointermove", (e) => {
-      mx = e.clientX; my = e.clientY;
-      document.documentElement.style.setProperty("--mx", `${mx}px`);
-      document.documentElement.style.setProperty("--my", `${my}px`);
-    });
-    document.addEventListener("pointerover", (e) => {
-      cursor.classList.toggle("is-view", !!e.target.closest("[data-cursor]"));
-    });
-    (function loop() {
-      cx += (mx - cx) * 0.18; cy += (my - cy) * 0.18;
-      cursor.style.transform = `translate3d(${cx}px,${cy}px,0)`;
-      if (scrollY < innerHeight) {
-        const dx = mx / innerWidth - 0.5, dy = my / innerHeight - 0.5;
-        deck.style.transform = `rotateX(${-dy * 8}deg) rotateY(${dx * 10}deg)`;
-      }
-      requestAnimationFrame(loop);
-    })();
-  }
-
-  /* ── Gallery lights toggle (remembered) ── */
-  const lights = $(".lights");
-  function pressLights(off) {
-    lights.setAttribute("aria-pressed", off);
-    lights.setAttribute("aria-label", off ? "Turn the gallery lights on" : "Turn the gallery lights off");
-  }
-  function setLights(off) {
-    pressLights(off);
-    document.body.classList.toggle("lights-off", off);
-    try { localStorage.setItem("lightsOff", off ? "1" : "0"); } catch {}
-  }
-  let stored = null;
-  try { stored = localStorage.getItem("lightsOff"); } catch {}
-  setLights(stored === "1");
-
-  /* Bubbles of the new background colour well up from the Lights switch and merge (the #goo
-     filter) behind the page. Only the background changes: text and artwork stay on top. */
-  const fx = $(".theme-fx");
-  let switching = false;
-  async function bubbleSwitch(off) {
-    if (reduceMotion || !fx.animate) { setLights(off); return; }
-    if (switching) return;
-    switching = true;
-    pressLights(off);
-    const body = document.body;
-    const bg = off ? "#0d0c0b" : "#f3efe7";
-    const glow = off ? "#4a3420" : "#fffdf7";
-    const halo = off ? "rgba(233,165,91,.28)" : "rgba(255,238,205,.45)";
-    const knob = $(".lights__knob").getBoundingClientRect();
-    const ox = knob.left + knob.width / 2, oy = knob.top + knob.height / 2;
-    const W = innerWidth, H = innerHeight, base = Math.min(W, H);
-    const reach = Math.max(Math.hypot(ox, oy), Math.hypot(W - ox, oy), Math.hypot(ox, H - oy), Math.hypot(W - ox, H - oy));
-    const toward = Math.atan2(H / 2 - oy, W / 2 - ox);
-
-    /* Hold the old background on the page itself; the bubbles bring in the new one. */
-    body.style.backgroundColor = getComputedStyle(body).backgroundColor;
-    body.style.transition = "color 1.3s ease"; /* text passes through mid-grey, readable on both */
-    fx.style.setProperty("--halo", halo);
-    fx.style.opacity = "1";
-    fx.classList.add("is-on");
-    const anims = [];
-    const bubble = (size, frames, opts) => {
-      const b = document.createElement("span");
-      b.className = "theme-fx__b";
-      b.style.cssText = `width:${size}px;height:${size}px;left:${ox - size / 2}px;top:${oy - size / 2}px;` +
-        `background:radial-gradient(circle, ${glow} 0%, color-mix(in srgb, ${glow} 40%, ${bg}) 24%, ${bg} 60%)`;
-      fx.append(b);
-      anims.push(b.animate(frames, { fill: "forwards", ...opts }).finished);
-    };
-    for (let i = 0; i < 18; i++) {
-      const size = base * (0.05 + Math.random() * 0.1);
-      const ang = toward + (Math.random() - 0.5) * 1.7;
-      const dist = reach * (0.08 + Math.random() * 0.4);
-      const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist;
-      bubble(size, [
-        { transform: "translate(0,0) scale(0)" },
-        { transform: `translate(${dx}px,${dy}px) scale(${1 + Math.random() * 1.2})`, offset: 0.45 },
-        { transform: `translate(${dx * 1.25}px,${dy * 1.25}px) scale(${(reach * 0.75) / size})` },
-      ], { duration: 1400, delay: i * 26, easing: "cubic-bezier(.55,0,.25,1)" });
-    }
-    const core = base * 0.12; /* grows from the switch until it reaches the far corner */
-    bubble(core, [
-      { transform: "scale(0)" },
-      { transform: "scale(1.4)", offset: 0.35 },
-      { transform: `scale(${(reach * 2.1) / core})` },
-    ], { duration: 1500, delay: 80, easing: "cubic-bezier(.6,0,.3,1)" });
-
-    /* Text and frames change colour while the background is turning. */
-    setTimeout(() => setLights(off), 120);
-    await Promise.all(anims).catch(() => {});
-
-    /* The bubbles now match the new background: hand it back to the page and clear the layer. */
-    body.style.transition = "none";
-    body.style.backgroundColor = "";
-    void body.offsetWidth;
-    body.style.transition = "";
-    await fx.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).finished.catch(() => {});
-    fx.classList.remove("is-on");
-    fx.style.opacity = "0";
-    fx.getAnimations().forEach((a) => a.cancel());
-    fx.innerHTML = "";
-    switching = false;
-  }
-  lights.addEventListener("click", () => bubbleSwitch(lights.getAttribute("aria-pressed") !== "true"));
-
-  /* ── Customizables: live key ring builder ── */
-  const customList = $("#customList");
-  customList.innerHTML = CUSTOMIZABLES.map((c) => `
-    <article class="maker reveal" data-maker="${c.id}">
-      <div class="maker__gallery">
-        <figure class="maker__main" data-id="${c.id}" data-cursor tabindex="0" role="button" aria-label="View ${c.title}">
-          <img src="${c.image}" alt="${c.title}, ${c.medium}" />
-        </figure>
-        <div class="maker__thumbs">${(c.views || []).map((v, i) => `
-          <button type="button" aria-pressed="${i === 0}" data-src="${v.src}"><img src="${v.src}" alt="" /><span>${v.label}</span></button>`).join("")}
-        </div>
-      </div>
-      <form class="maker__panel" onsubmit="return false">
-        <h3 class="maker__title">${c.title}</h3>
-        <p class="maker__meta">${c.medium}</p>
-        <p class="maker__note">${c.note}</p>
-        <div class="maker__preview" aria-hidden="true">
-          <span class="maker__ring"></span>
-          <span class="maker__letter">${c.letter}</span>
-        </div>
-        <label class="maker__field">
-          <span>Your letter</span>
-          <input class="maker__input" name="letter" maxlength="1" value="${c.letter}" autocomplete="off" spellcheck="false" aria-label="Letter for the key ring" />
-        </label>
-        ${c.options.map((o) => `
-        <fieldset class="maker__field">
-          <legend>${o.name}</legend>
-          <div class="chips">${o.choices.map((ch, i) => `
-            <label class="chip">
-              <input type="radio" name="${o.name}" value="${i}" ${i === 0 ? "checked" : ""} />
-              <span class="chip__dot" style="background:${ch.petal ? `linear-gradient(135deg, ${ch.petal} 50%, ${ch.petal2} 50%)` : ch.flake || ch.ring}"></span>
-              ${ch.label}
-            </label>`).join("")}
-          </div>
-        </fieldset>`).join("")}
-        <a class="maker__cta">Request this key ring →</a>
-      </form>
-    </article>`).join("");
-
-  $$(".maker", customList).forEach((el) => {
-    io.observe(el); /* rendered after the reveal observer started */
-    const c =CUSTOMIZABLES.find((x) => x.id === +el.dataset.maker);
-    const form = $(".maker__panel", el);
-    const preview = $(".maker__preview", el);
-    const input = $(".maker__input", el);
-    const pick = (name) => {
-      const o = c.options.find((x) => x.name === name);
-      const checked = form.querySelector(`input[name="${name}"]:checked`);
-      return o ? o.choices[checked ? +checked.value : 0] : {};
-    };
-    function update() {
-      const letter = (input.value.match(/[a-z0-9&]/i) || [c.letter])[0].toUpperCase();
-      $(".maker__letter", el).textContent = letter;
-      const flowers = pick("Flowers"), flakes = pick("Flakes"), ring = pick("Ring");
-      preview.style.setProperty("--petal", flowers.petal);
-      preview.style.setProperty("--petal2", flowers.petal2);
-      preview.style.setProperty("--flake", flakes.flake);
-      preview.style.setProperty("--ring", ring.ring);
-      const choice = [`Letter: ${letter}`, ...c.options.map((o) => `${o.name}: ${pick(o.name).label}`)];
-      $(".maker__cta", el).href = `mailto:${ARTIST.email}?subject=${encodeURIComponent(`Custom ${c.title}: ${letter}`)}` +
-        `&body=${encodeURIComponent(`Hi ${ARTIST.name},\n\nI'd like a custom ${c.title.toLowerCase()}:\n${choice.join("\n")}\n\nThank you!`)}`;
-    }
-    form.addEventListener("input", update);
-    input.addEventListener("focus", () => input.select());
-    update();
-
-    const thumbs = $(".maker__thumbs", el);
-    thumbs.addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      $$("button", thumbs).forEach((x) => x.setAttribute("aria-pressed", x === b));
-      $(".maker__main img", el).src = b.dataset.src;
-    });
+  /* ── Pointer: tilt the hero deck toward the cursor ── */
+  Site.onFrame((mx, my) => {
+    if (scrollY >= innerHeight) return;
+    const dx = mx / innerWidth - 0.5, dy = my / innerHeight - 0.5;
+    deck.style.transform = `rotateX(${-dy * 8}deg) rotateY(${dx * 10}deg)`;
   });
+
+  /* ── Customizables teaser: real pieces, each opening the customise page ── */
+  $("#customStrip").innerHTML = CUSTOM.examples.map((ex, i) => `
+    <a class="custom__ex reveal" href="customize.html?example=${i}" style="--i:${i}" data-cursor>
+      <img src="${ex.image}" alt="${ex.label}" loading="lazy" />
+      <span>${ex.label}</span>
+    </a>`).join("");
+  $("#customPieces").textContent = CUSTOM.pieces.map((p) => p.label).join(" · ");
 
   /* ── Lightbox ── */
   const lb = $("#lightbox");
@@ -466,12 +298,16 @@
     $("#lbMeta").textContent = [a.year, a.medium, a.size].filter(Boolean).join("\n");
     $("#lbNote").textContent = a.note ? `“${a.note}”` : "";
     $("#lbEnquire").href = `mailto:${ARTIST.email}?subject=${encodeURIComponent(`Enquiry: ${a.title}`)}`;
+    const lbCustom = $("#lbCustom");
+    lbCustom.hidden = !a.customize;
+    if (a.customize) lbCustom.href = customUrl(a.customize);
   }
   function open(id, fromList) {
     list = fromList;
     idx = Math.max(0, list.findIndex((a) => a.id === id));
     lastFocus = document.activeElement;
     lb.hidden = false;
+    floatBtn.classList.add("is-muted");
     requestAnimationFrame(() => lb.classList.add("is-open"));
     document.body.style.overflow = "hidden";
     render();
@@ -479,6 +315,7 @@
   }
   function close() {
     lb.classList.remove("is-open");
+    floatBtn.classList.remove("is-muted");
     document.body.style.overflow = "";
     setTimeout(() => (lb.hidden = true), 400);
     lastFocus && lastFocus.focus();
@@ -487,6 +324,7 @@
 
   function bindOpen(container, getList) {
     const handler = (e) => {
+      if (e.target.closest("a")) return; /* the Customise badge is its own link */
       if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
       const el = e.target.closest("[data-id]");
       if (!el) return;
@@ -497,11 +335,94 @@
     container.addEventListener("keydown", handler);
   }
   bindOpen(track, () => featured);
-  $$(".maker__main", customList).forEach((m) => bindOpen(m, () => CUSTOMIZABLES));
   bindOpen(masonry, () => {
     const visible = $$(".tile:not(.is-hidden)", masonry).map((t) => +t.dataset.id);
     return ARTWORKS.filter((a) => visible.includes(a.id));
   });
+
+  /* ── Gallery walls ──
+     Each wall is one photo of the real works hung in a room. Invisible buttons sit over
+     the frames (positions in WALLS, as % of the photo) so a tap opens that piece. */
+  const wallInner = $("#wallInner");
+  if (wallInner && typeof WALLS !== "undefined" && WALLS.length) {
+    const tabs = $("#wallTabs");
+    const info = $("#wallInfo");
+    const wallEl = $("#wall");
+    let current = 0;
+    const worksOn = (w) => w.pieces.map((p) => byId(p.id)).filter(Boolean);
+    const pad2 = (n) => String(n).padStart(2, "0");
+
+    tabs.innerHTML = WALLS.map((w, i) => `
+      <button type="button" role="tab" class="walls__tab" data-wall="${i}" aria-selected="${i === 0}">
+        <i class="walls__swatch wall--${w.wall}" aria-hidden="true"></i><span>${w.name}</span>
+      </button>`).join("");
+
+    function drawWall(i) {
+      current = (i + WALLS.length) % WALLS.length;
+      const w = WALLS[current];
+      $$(".walls__tab", tabs).forEach((t, j) => t.setAttribute("aria-selected", j === current));
+      const tab = $(`.walls__tab[data-wall="${current}"]`, tabs);
+      if (tab && tabs.scrollWidth > tabs.clientWidth) {
+        /* scroll only the tab row sideways, never the page */
+        tabs.scrollTo({ left: tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" });
+      }
+      wallEl.className = `wall wall--${w.wall}`;
+      const spots = w.pieces.map((p) => {
+        const a = byId(p.id);
+        if (!a) return "";
+        const [l, t, bw, bh] = p.box;
+        return `<button type="button" class="wf" data-id="${a.id}" style="left:${l}%;top:${t}%;width:${bw}%;height:${bh}%"
+          aria-label="${a.title}"><span class="wf__tag">${a.title}</span></button>`;
+      }).join("");
+      wallInner.classList.remove("is-in");
+      wallInner.innerHTML = `<img class="wall__photo" src="${w.photo}" width="2000" height="1333" alt="${w.alt}" decoding="async" /><div class="wall__shade" aria-hidden="true"></div>${spots}`;
+      requestAnimationFrame(() => requestAnimationFrame(() => wallInner.classList.add("is-in")));
+      const works = worksOn(w);
+      const subject = encodeURIComponent(`Wall set: ${w.name}`);
+      const body = encodeURIComponent(`Hi, I'd love to know more about the "${w.name}" set:\n${works.map((a) => `• ${a.title}`).join("\n")}\n`);
+      info.innerHTML = `
+        <div class="walls__text">
+          <p class="eyebrow">Wall ${pad2(current + 1)} / ${pad2(WALLS.length)} · ${w.pattern}</p>
+          <h3 class="walls__name">${w.name}</h3>
+          <p>${w.text}</p>
+          <p class="walls__tip"><b>Hanging tip</b> ${w.tip}</p>
+        </div>
+        <div class="walls__list">
+          <p class="eyebrow">On this wall · ${works.length} works</p>
+          <ul>${works.map((a) => `<li><button type="button" data-id="${a.id}"><img src="${a.image}" alt="" loading="lazy" /><span>${a.title}<small>${a.series}</small></span></button></li>`).join("")}</ul>
+          <a class="walls__ask" href="mailto:${ARTIST.email}?subject=${subject}&body=${body}">Ask about this set →</a>
+        </div>`;
+    }
+
+    tabs.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-wall]");
+      if (t) drawWall(+t.dataset.wall);
+    });
+    tabs.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      drawWall(current + (e.key === "ArrowRight" ? 1 : -1));
+      $(`.walls__tab[data-wall="${current}"]`, tabs).focus();
+    });
+    $(".walls__nav--prev").addEventListener("click", () => drawWall(current - 1));
+    $(".walls__nav--next").addEventListener("click", () => drawWall(current + 1));
+    let wallX = null;
+    wallEl.addEventListener("touchstart", (e) => (wallX = e.touches[0].clientX), { passive: true });
+    wallEl.addEventListener("touchend", (e) => {
+      if (wallX === null) return;
+      const dx = e.changedTouches[0].clientX - wallX;
+      if (Math.abs(dx) > 50) drawWall(current + (dx < 0 ? 1 : -1));
+      wallX = null;
+    });
+    bindOpen(wallInner, () => worksOn(WALLS[current]));
+    bindOpen(info, () => worksOn(WALLS[current]));
+    drawWall(0);
+    /* fetch the other wall photos once the page is idle, so switching walls is instant */
+    const warm = () => WALLS.slice(1).forEach((w) => { new Image().src = w.photo; });
+    "requestIdleCallback" in window ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 2500);
+  }
+
+  Site.reveal();
 
   $(".lightbox__close").addEventListener("click", close);
   $(".lightbox__nav--prev").addEventListener("click", () => go(-1));

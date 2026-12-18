@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f3efe7" />
   <title>Gallery</title>
   <meta name="description" content="An online gallery of original paintings and works on paper." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/style.css?v=15" />
 </head>
 <body class="is-loading">
 
@@ -37,13 +39,15 @@
 
   <header class="nav">
     <a href="#top" class="nav__brand" data-artist="name"></a>
-    <nav class="nav__links" aria-label="Main">
+    <nav class="nav__links" id="navLinks" aria-label="Main">
       <a href="#exhibition">Exhibition</a>
       <a href="#collection">Collection</a>
-      <a href="#custom">Custom</a>
+      <a href="#walls">Walls</a>
+      <a href="customize.html">Customise</a>
       <a href="#about">Studio</a>
       <a href="#contact">Contact</a>
     </nav>
+    <button class="nav__menu" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu"><span></span><span></span></button>
     <button class="lights" type="button" aria-pressed="false" aria-label="Turn the gallery lights off">
       <span class="lights__track"><span class="lights__knob"></span></span>
       <span class="lights__text">Lights</span>
@@ -73,8 +77,8 @@
     <!-- MARQUEE -->
     <div class="marquee" aria-hidden="true">
       <div class="marquee__track">
-        <span>Ink &amp; Charcoal</span><i>✺</i><span>Folk Art</span><i>✺</i><span>Resin Jewellery</span><i>✺</i><span>Custom Key Rings</span><i>✺</i>
-        <span>Ink &amp; Charcoal</span><i>✺</i><span>Folk Art</span><i>✺</i><span>Resin Jewellery</span><i>✺</i><span>Custom Key Rings</span><i>✺</i>
+        <span>Ink &amp; Charcoal</span><i>✺</i><span>Folk Art</span><i>✺</i><span>Resin Jewellery</span><i>✺</i><span>Made to Order</span><i>✺</i>
+        <span>Ink &amp; Charcoal</span><i>✺</i><span>Folk Art</span><i>✺</i><span>Resin Jewellery</span><i>✺</i><span>Made to Order</span><i>✺</i>
       </div>
     </div>
 
@@ -103,14 +107,39 @@
       <div class="masonry" id="masonry"></div>
     </section>
 
-    <!-- CUSTOMIZABLES: made-to-order key rings with a live builder -->
+    <!-- WALLS: works grouped on styled walls -->
+    <section class="walls" id="walls">
+      <div class="walls__head">
+        <div>
+          <p class="eyebrow reveal">Styled for the home</p>
+          <h2 class="section-title reveal">Gallery <em>Walls</em></h2>
+          <p class="walls__sub reveal">Six ways to hang the work together: a different wall, a different mood, and a few pieces grouped in a pattern that suits the room. Tap any frame to see it up close.</p>
+        </div>
+      </div>
+      <div class="walls__tabs" id="wallTabs" role="tablist" aria-label="Choose a wall"></div>
+      <div class="walls__stage reveal">
+        <button class="walls__nav walls__nav--prev" type="button" aria-label="Previous wall"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="wall" id="wall"><div class="wall__inner" id="wallInner"></div></div>
+        <button class="walls__nav walls__nav--next" type="button" aria-label="Next wall"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      </div>
+      <div class="walls__info" id="wallInfo" aria-live="polite"></div>
+    </section>
+
+    <!-- CUSTOMIZABLES: a teaser; the builder lives on its own page -->
     <section class="custom" id="custom">
       <div class="custom__head">
-        <p class="eyebrow reveal">Made to order</p>
-        <h2 class="section-title reveal">Custom<em>izables</em></h2>
-        <p class="custom__sub reveal">Resin key rings poured just for you: pick the letter, the flowers and the finish.</p>
+        <div>
+          <p class="eyebrow reveal">Made to order</p>
+          <h2 class="section-title reveal">Custom<em>izables</em></h2>
+          <p class="custom__sub reveal">Resin pieces poured just for you. Pick the piece, the shape, your letters, the flowers and the finish, and watch it come together.</p>
+          <p class="custom__pieces reveal" id="customPieces"></p>
+        </div>
+        <a class="custom__go reveal" href="customize.html" data-cursor>
+          <span>Go to Customizables</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12h16m0 0-6-6m6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </a>
       </div>
-      <div class="custom__list" id="customList"></div>
+      <div class="custom__strip" id="customStrip"></div>
     </section>
 
     <!-- ABOUT -->
@@ -144,7 +173,7 @@
   </main>
 
   <footer class="footer">
-    <span>© <span id="year"></span> <span data-artist="name"></span></span>
+    <span>© <span id="year" data-year></span> <span data-artist="name"></span></span>
     <span>All artworks are copyright of the artist.</span>
     <a href="#top">Back to top ↑</a>
   </footer>
@@ -162,12 +191,20 @@
       <p class="lightbox__meta" id="lbMeta"></p>
       <p class="lightbox__note" id="lbNote"></p>
       <div class="lightbox__views" id="lbViews"></div>
+      <a class="lightbox__custom" id="lbCustom" hidden>Customise your own →</a>
       <a class="lightbox__enquire" id="lbEnquire">Enquire about this work →</a>
     </aside>
     <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Next artwork">→</button>
   </div>
 
-  <script src="js/artworks.js?v=7"></script>
-  <script src="js/main.js?v=7"></script>
+  <!-- Floating shortcut to the customise page -->
+  <a class="float-custom" href="customize.html" data-cursor>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4zM18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor"/></svg>
+    <span>Customise your own</span>
+  </a>
+
+  <script src="js/artworks.js?v=11"></script>
+  <script src="js/common.js?v=10"></script>
+  <script src="js/main.js?v=13"></script>
 </body>
 </html>

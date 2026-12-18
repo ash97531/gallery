@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f3efe7" />
+  <title>Customise</title>
+  <meta name="description" content="Design your own handmade resin key ring, earrings, bracelet or nose ring." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=15" />
+  <link rel="stylesheet" href="css/customize.css?v=12" />
+</head>
+<body class="is-loaded page-custom">
+
+  <div class="cursor" aria-hidden="true"><span class="cursor__label">Pick</span></div>
+  <div class="spotlight" aria-hidden="true"></div>
+  <div class="theme-fx" aria-hidden="true"></div>
+  <svg class="sr-defs" aria-hidden="true" focusable="false">
+    <filter id="goo">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="16" result="blur" />
+      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" />
+    </filter>
+  </svg>
+
+  <header class="nav">
+    <a href="index.html" class="nav__brand" data-artist="name"></a>
+    <nav class="nav__links" id="navLinks" aria-label="Main">
+      <a href="index.html#exhibition">Exhibition</a>
+      <a href="index.html#collection">Collection</a>
+      <a href="index.html#walls">Walls</a>
+      <a href="customize.html" aria-current="page">Customise</a>
+      <a href="index.html#about">Studio</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+    <button class="nav__menu" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu"><span></span><span></span></button>
+    <button class="lights" type="button" aria-pressed="false" aria-label="Turn the gallery lights off">
+      <span class="lights__track"><span class="lights__knob"></span></span>
+      <span class="lights__text">Lights</span>
+    </button>
+  </header>
+
+  <main class="cz">
+    <header class="cz__head">
+      <a class="cz__back" href="index.html#custom">← Back to the gallery</a>
+      <p class="eyebrow">Made to order · <span data-artist="studio"></span></p>
+      <h1 class="cz__title">Design your <em>own</em></h1>
+      <p class="cz__sub">Every piece is poured by hand in clear resin around real pressed flowers. Pick the piece, the shape and what goes inside; the preview changes as you choose. When it looks right, send the request.</p>
+    </header>
+
+    <section class="cz__builder" aria-label="Customise your piece">
+      <div class="cz__stage-wrap">
+        <div class="cz__stage" id="stage">
+          <canvas id="preview" width="1000" height="1000" role="img" aria-labelledby="summary"></canvas>
+          <canvas id="preview3d" role="img" aria-labelledby="summary" hidden></canvas>
+        </div>
+        <div class="cz__views" id="views" role="group" aria-label="Preview" hidden>
+          <button class="cz__view" type="button" data-view="3d" aria-pressed="true">3D spin</button>
+          <button class="cz__view" type="button" data-view="photo" aria-pressed="false">Photo</button>
+          <span class="cz__views-hint" id="viewsHint">Drag to turn it</span>
+        </div>
+        <p class="cz__summary" id="summary" aria-live="polite"></p>
+        <div class="cz__actions">
+          <a class="btn-pill" id="request" data-cursor>Request this piece →</a>
+          <button class="cz__ghost" type="button" id="copy">Copy details</button>
+          <button class="cz__ghost" type="button" id="shuffle">Surprise me ✦</button>
+        </div>
+        <p class="cz__note">Previews are a guide: every pour comes out a little different, which is the point.</p>
+      </div>
+
+      <form class="cz__panel" id="panel" onsubmit="return false">
+        <fieldset class="cz__group">
+          <legend class="cz__label">Piece</legend>
+          <div class="pieces" id="pieces"></div>
+        </fieldset>
+        <fieldset class="cz__group">
+          <legend class="cz__label">Shape</legend>
+          <div class="chips" id="shapes"></div>
+        </fieldset>
+        <div class="cz__group" id="textGroup">
+          <label class="cz__label" for="text">Your letter</label>
+          <input class="cz__text" id="text" name="text" autocomplete="off" spellcheck="false" />
+          <p class="cz__hint" id="textHint"></p>
+        </div>
+        <fieldset class="cz__group">
+          <legend class="cz__label">Inside the resin</legend>
+          <div class="chips" id="designs"></div>
+        </fieldset>
+        <fieldset class="cz__group">
+          <legend class="cz__label">Flower colours</legend>
+          <div class="chips" id="colours"></div>
+        </fieldset>
+        <fieldset class="cz__group">
+          <legend class="cz__label">Resin tint</legend>
+          <div class="chips" id="tints"></div>
+        </fieldset>
+        <fieldset class="cz__group">
+          <legend class="cz__label">Flakes</legend>
+          <div class="chips" id="flakes"></div>
+        </fieldset>
+        <fieldset class="cz__group">
+          <legend class="cz__label">Metal</legend>
+          <div class="chips" id="metals"></div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section class="cz__examples">
+      <p class="eyebrow reveal">Already made</p>
+      <h2 class="section-title reveal">From the <em>studio</em></h2>
+      <p class="cz__sub reveal">Pieces <span data-artist="name"></span> has poured before. Pick one to start from it.</p>
+      <div class="custom__strip" id="examples"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© <span data-year></span> <span data-artist="name"></span></span>
+    <span>All pieces are handmade to order.</span>
+    <a href="index.html">Back to the gallery ↑</a>
+  </footer>
+
+  <script src="js/artworks.js?v=11"></script>
+  <script src="js/common.js?v=10"></script>
+  <script src="js/resin.js?v=9"></script>
+  <script src="js/customize.js?v=17"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="js/resin3d.js?v=5"></script>
+</body>
+</html>
