@@ -413,10 +413,10 @@ const Resin = (() => {
 
     /* soft shadow, lighter in the middle where light passes through the resin */
     ctx.save();
-    ctx.shadowColor = dark ? "rgba(0,0,0,.55)" : "rgba(72,52,30,.24)";
+    ctx.shadowColor = dark ? "rgba(60,42,24,.27)" : "rgba(72,52,30,.24)";
     ctx.shadowBlur = s * 0.28; ctx.shadowOffsetX = 10000 + s * 0.1; ctx.shadowOffsetY = s * 0.18;
     ctx.drawImage(M, ox - 10000, oy);
-    ctx.shadowColor = dark ? "rgba(0,0,0,.7)" : "rgba(60,42,24,.42)";
+    ctx.shadowColor = dark ? "rgba(50,35,20,.46)" : "rgba(60,42,24,.42)";
     ctx.shadowBlur = s * 0.045; ctx.shadowOffsetX = 10000 + s * 0.035; ctx.shadowOffsetY = s * 0.065;
     ctx.drawImage(M, ox - 10000, oy);
     ctx.globalCompositeOperation = "screen";
@@ -472,7 +472,7 @@ const Resin = (() => {
     /* what is set in the resin floats above the stone, so each piece throws a small shadow
        that you see through the clear resin, down and to the right of it */
     t.save();
-    t.shadowColor = dark ? "rgba(0,0,0,.6)" : "rgba(62,44,26,.42)";
+    t.shadowColor = "rgba(62,44,26,.42)";
     t.shadowBlur = Math.max(2, s * 0.03); t.shadowOffsetX = s * 0.035; t.shadowOffsetY = s * 0.06;
     t.drawImage(F, 0, 0);
     t.restore();
@@ -565,7 +565,13 @@ const Resin = (() => {
       bgCanvas = makeCanvas(W, W);
       const b = bgCanvas.getContext("2d");
       b.drawImage(backdrop, 0, 0, W, W);
-      if (dark) { b.globalCompositeOperation = "multiply"; b.fillStyle = "#3b342c"; b.fillRect(0, 0, W, W); }
+      /* lights off: same stone under a spotlight, only the edges dim a little, so the piece
+         itself looks the same in both modes */
+      if (dark) {
+        const g = b.createRadialGradient(W / 2, W / 2, W * 0.22, W / 2, W / 2, W * 0.72);
+        g.addColorStop(0, "#fff"); g.addColorStop(1, "#c4bbb0");
+        b.globalCompositeOperation = "multiply"; b.fillStyle = g; b.fillRect(0, 0, W, W);
+      }
       bgKey = `${W}|${dark}`;
     }
     ctx.clearRect(0, 0, W, W);

@@ -14,6 +14,28 @@ const Site = (() => {
   $$("[data-artist-mail]").forEach((el) => { el.href = `mailto:${ARTIST.email}`; el.textContent = ARTIST.email; });
   $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
 
+  /* ── Quote bands: <figure data-sayings="art"> fades through that group of SAYINGS while on screen ── */
+  $$("[data-sayings]").forEach((band) => {
+    const lines = (typeof SAYINGS === "undefined" ? [] : SAYINGS).filter((s) => s.group === band.dataset.sayings);
+    if (!lines.length) { band.hidden = true; return; }
+    const label = band.dataset.label ? `<figcaption class="saying__label">${band.dataset.label}</figcaption>` : "";
+    band.innerHTML = `${label}<div class="saying__stack">${lines.map((s, i) =>
+      `<blockquote class="saying__text${i ? "" : " is-on"}"${i ? ' aria-hidden="true"' : ""}>${s.text}</blockquote>`).join("")}</div>
+      <div class="saying__dots" aria-hidden="true">${lines.map((_, i) => `<i${i ? "" : ' class="is-on"'}></i>`).join("")}</div>`;
+    if (lines.length < 2 || reduceMotion) return;
+    const quotes = $$(".saying__text", band), dots = $$(".saying__dots i", band);
+    let at = 0, timer = 0;
+    const show = (n) => {
+      quotes[at].classList.toggle("is-on", false); quotes[at].setAttribute("aria-hidden", "true"); dots[at].classList.toggle("is-on", false);
+      at = n;
+      quotes[at].classList.toggle("is-on", true); quotes[at].setAttribute("aria-hidden", "false"); dots[at].classList.toggle("is-on", true);
+    };
+    new IntersectionObserver(([e]) => {
+      clearInterval(timer);
+      if (e.isIntersecting) timer = setInterval(() => show((at + 1) % quotes.length), 6000);
+    }, { threshold: 0.4 }).observe(band);
+  });
+
   /* ── Scroll reveal: adds .is-in and fires a "reveal" event on the element ── */
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
@@ -64,13 +86,13 @@ const Site = (() => {
     pressLights(off);
     document.body.classList.toggle("lights-off", off);
     if (themeMeta) themeMeta.content = off ? "#0d0c0b" : "#f3efe7";
-    if (remember) try { localStorage.setItem("lightsOff", off ? "1" : "0"); } catch {}
+    if (remember) try { localStorage.setItem("galleryLights", off ? "off" : "on"); } catch {}
   }
-  /* First visit: follow the phone or computer's own dark mode. This also stops browsers such as
-     Samsung Internet from force-darkening the page and wrecking the contrast. */
+  /* The lights start on. Only a visitor who switched them off themselves gets the dark gallery back.
+     (The key is new, so choices saved under the old follow-the-system rule are dropped.) */
   let stored = null;
-  try { stored = localStorage.getItem("lightsOff"); } catch {}
-  setLights(stored === null ? matchMedia("(prefers-color-scheme: dark)").matches : stored === "1", false);
+  try { stored = localStorage.getItem("galleryLights"); localStorage.removeItem("lightsOff"); } catch {}
+  setLights(stored === "off", false);
 
   /* ── Phone menu: the nav links fold into a drop-down sheet ── */
   const menuBtn = $(".nav__menu");

@@ -143,3 +143,105 @@ button.custom__ex { text-align: left; width: 100%; }
   .chip { font-size: 0.9rem; min-height: 40px; }
   .cz__summary { font-size: 1.35rem; }
 }
+
+/* Clay art: request a sculpted piece */
+.cz__clay { padding: clamp(5rem, 9vw, 8rem) 0 2rem; margin-top: clamp(3rem, 6vw, 5rem); border-top: 1px solid var(--line); scroll-margin-top: 4.5rem; }
+.cz__clay .section-title { margin-bottom: 0.4rem; }
+.cz__clay-grid {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem); align-items: start; margin-top: 2.6rem;
+}
+.cz__clay-works { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.8rem, 1.6vw, 1.4rem); }
+.cz__clay-works .custom__ex { text-align: left; width: 100%; }
+.cz__clay-form { display: grid; gap: 0.55rem; }
+.cz__clay-form .cz__label { margin: 0.9rem 0 0; }
+.cz__clay-form .cz__label:first-child { margin-top: 0; }
+.cz__clay-form .cz__actions { margin-top: 1.2rem; }
+.cz__field {
+  width: 100%; padding: 0.9rem 1rem;
+  font: inherit; font-size: 1rem; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 14px;
+  resize: vertical; transition: border-color 0.3s;
+}
+.cz__field:hover { border-color: var(--ink-soft); }
+.cz__field:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--ink); }
+.cz__field::placeholder { color: var(--ink-soft); opacity: 0.7; }
+@media (max-width: 900px) {
+  .cz__clay-grid { grid-template-columns: 1fr; }
+  .cz__clay-form .cz__actions { justify-content: flex-start; }
+}
+
+/* ── Phones: floating option rail + a floating pill of choices you slide sideways ── */
+.cz-rail { display: none; }
+.cz-opt {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  flex: none; width: 46px; height: 46px; border-radius: 15px;
+  color: var(--ink); font-size: 0.6rem; line-height: 1; letter-spacing: 0.02em;
+  transition: background 0.25s, color 0.25s, transform 0.2s var(--ease);
+}
+.cz-opt[hidden] { display: none; }
+.cz-opt svg { width: 21px; height: 21px; }
+.cz-opt[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.cz-opt:active { transform: scale(0.92); }
+
+@media (max-width: 900px) {
+  .cz { padding-bottom: 7rem; }
+  .cz-rail {
+    position: fixed; right: max(10px, env(safe-area-inset-right)); top: 50%; z-index: 95;
+    display: flex; flex-direction: column; gap: 3px; padding: 5px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    box-shadow: 0 14px 34px -14px rgba(30, 20, 10, 0.5), inset 0 0 0 1px var(--line);
+    translate: 0 -50%;
+    opacity: 0; transform: translateX(20px); pointer-events: none;
+    transition: opacity 0.35s, transform 0.5s var(--ease), top 0.35s var(--ease);
+  }
+  .cz-rail.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+
+  /* The options float in a rounded pill above the bottom edge, one group at a time */
+  .cz__panel {
+    position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 105;
+    padding: 8px 0;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+    box-shadow: 0 22px 44px -18px rgba(30, 20, 10, 0.55), inset 0 0 0 1px var(--line);
+    opacity: 0; transform: translateY(26px) scale(0.96); visibility: hidden; pointer-events: none;
+    transition: opacity 0.3s, transform 0.45s var(--ease), visibility 0s linear 0.45s;
+  }
+  .cz__panel.is-floating {
+    opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+    transition: opacity 0.3s, transform 0.45s var(--ease);
+  }
+  .cz__panel .cz__group { display: none; border: 0; margin: 0; padding: 0; min-height: 50px; }
+  .cz__panel .cz__group.is-active:not([hidden]) { display: flex; align-items: center; }
+  .cz__panel .cz__label, .cz__panel .cz__hint { display: none; }
+  /* one row that slides sideways; its ends fade to show there is more */
+  .cz__panel .chips, .cz__panel .pieces {
+    display: flex; flex-wrap: nowrap; gap: 0.45rem; width: 100%;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding: 2px 14px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  }
+  .cz__panel .chips::-webkit-scrollbar, .cz__panel .pieces::-webkit-scrollbar { display: none; }
+  .cz__panel .chip, .cz__panel .piece { scroll-snap-align: start; scroll-margin-inline: 14px; }
+  .cz__panel .chip { flex: none; white-space: nowrap; min-height: 44px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .cz__panel .piece {
+    flex: none; flex-direction: row; gap: 0.45rem;
+    padding: 0.4rem 1rem 0.4rem 0.7rem; border-radius: 99px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+  .cz__panel .piece:hover { transform: none; }
+  .cz__panel .piece svg { width: 28px; height: 28px; }
+  .cz__panel .piece__note { display: none; }
+  .cz__panel .piece__name { font-size: 1.05rem; white-space: nowrap; }
+  .cz__panel #textGroup { padding: 0 12px; }
+  .cz__panel .cz__text { width: 100%; height: 46px; font-size: 1.3rem; }
+}
+/* Phones: the preview disc runs almost edge to edge */
+@media (max-width: 520px) {
+  .cz__stage { width: calc(100vw - 16px); max-width: none; margin-left: calc(8px - var(--pad)); margin-right: 0; }
+}

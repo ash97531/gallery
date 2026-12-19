@@ -14,17 +14,37 @@
 
 const ARTIST = {
   name: "Snigdha",
-  studio: "Goltoo Arts",
-  tagline: "Ink, colour and resin, made by hand.",
-  location: "Bengaluru, India",
+  studio: "Snigdha Arts",
+  tagline: "Ink, colour, resin and clay. Every piece made by hand, and made only once.",
+  location: "Lucknow, India",
   email: "snigdhasiddharth03@gmail.com",
-  instagram: "https://instagram.com/yourhandle",
+  instagram: "https://www.instagram.com/snigdhaa_pages_/",
   about: [
-    "Snigdha makes everything here by hand, under the studio name Goltoo Arts: fine-line ink drawings, folk-inspired paintings, pastels, and resin jewellery set with real pressed flowers.",
+    "Snigdha makes everything here by hand: fine-line ink drawings, folk-inspired paintings, pastels, clay keyrings, and resin jewellery set with real pressed flowers.",
     "Much of it starts from Indian tradition (Kathakali faces, Warli villages, mandala gods) and ends up somewhere more personal: a lantern on a wet night, a duck in a cowboy hat, two dancers against an orange sky.",
   ],
   portrait: "images/art/palace-2.jpg",
 };
+
+/*
+ * Sayings shown in the big quote bands between sections. Each band picks one group and
+ * fades through its lines. Wrap the word to colour in <em>.
+ *   hero: the small line on the front page
+ *   art:  why handmade work matters     gift: for visitors thinking of a present
+ */
+const SAYINGS = [
+  { group: "hero", text: "Art can't be <em>copied</em>. It can only be praised." },
+  { group: "hero", text: "Thinking of a gift? Give them something <em>no one else</em> has." },
+  { group: "hero", text: "Every piece here exists exactly <em>once</em>." },
+  { group: "art",  text: "Art is beautiful because it can't be <em>copied</em>. It can only be praised." },
+  { group: "art",  text: "A print can be copied. A <em>brushstroke</em> can't." },
+  { group: "art",  text: "Made by hand, so no two are ever <em>the same</em>." },
+  { group: "art",  text: "Every piece here exists exactly <em>once</em>." },
+  { group: "gift", text: "Thinking of gifting someone? Give them a feeling that's <em>theirs alone</em>." },
+  { group: "gift", text: "Got a gift to give? Make it <em>one of a kind</em>." },
+  { group: "gift", text: "The best gifts aren't bought off a shelf. They're <em>made</em>." },
+  { group: "gift", text: "Give them something they'll <em>keep</em>, not something they'll use up." },
+];
 
 /* Every piece has a catalogue photo (-1) and a styled photo (-2): on a wall for paintings, in a scene for jewellery. */
 const art = (name, wall = "On the wall") => [
@@ -118,10 +138,32 @@ const ARTWORKS = [
       { src: "images/art/earrings-violet-1.jpg", label: "Product" },
       { src: "images/art/earrings-violet-2.jpg", label: "On the stand" },
     ] },
-  { id: 24, title: "Venom", medium: "Painted resin in a brass bezel", series: "Resin Jewelry", image: "images/art/pendant-1.jpg",
-    note: "Venom's grin in black and red, sculpted and painted by hand in resin.",
+
+  { id: 34, title: "Blush Initial", medium: "Resin, dried flowers and silver leaf, on a split ring", series: "Resin Jewelry", image: "images/art/keyring-a-1.jpg", customize: "keyring",
+    note: "A letter A in swirled pink resin, half clear, holding pressed flowers and flakes of silver leaf, with a little round flower charm beside it.",
     views: [
-      { src: "images/art/pendant-1.jpg", label: "Product" },
+      { src: "images/art/keyring-a-1.jpg", label: "Product" },
+      { src: "images/art/keyring-a-2.jpg", label: "Hanging" },
+      { src: "images/art/keyring-a-3.jpg", label: "As made" },
+    ] },
+  // ── Clay art: sculpted by hand, painted and varnished. Made to order (customise page, "clay"). ──
+  { id: 32, title: "Miles Morales", medium: "Clay, painted by hand and varnished, on a keyring", series: "Clay Art", image: "images/art/clay-miles-1.jpg", customize: "clay",
+    note: "The black-and-red mask, sculpted in clay with raised eyes, every web line painted by hand.",
+    views: [
+      { src: "images/art/clay-miles-1.jpg", label: "Product" },
+      { src: "images/art/clay-miles-2.jpg", label: "In hand" },
+    ] },
+  { id: 33, title: "Deadpool", medium: "Clay, painted by hand and varnished, on a keyring", series: "Clay Art", image: "images/art/clay-deadpool-1.jpg", customize: "clay",
+    note: "A palm-sized mask in deep red, with the black eye patches and seams picked out by hand.",
+    views: [
+      { src: "images/art/clay-deadpool-1.jpg", label: "Product" },
+      { src: "images/art/clay-deadpool-2.jpg", label: "In hand" },
+    ] },
+  { id: 24, title: "Venom", medium: "Clay, painted by hand, in a brass bezel", series: "Clay Art", image: "images/art/clay-venom-1.jpg", customize: "clay",
+    note: "Venom's grin in black and red, sculpted in clay and painted by hand.",
+    views: [
+      { src: "images/art/clay-venom-1.jpg", label: "Product" },
+      { src: "images/art/pendant-1.jpg", label: "On stone" },
       { src: "images/art/pendant-2.jpg", label: "On slate" },
     ] },
 ];
@@ -129,6 +171,8 @@ const ARTWORKS = [
 
 /* The hero deck on the home page: up to 8 artwork ids, top card first. */
 const HERO_DECK = [25, 1, 30, 2, 28, 9, 4, 21];
+/* The artwork whose wall photo sits behind the front page when no card is picked. */
+const HERO_BACKDROP = 17;
 
 /*
  * Gallery walls on the home page: a few works hung together in one room.
@@ -307,6 +351,8 @@ const CUSTOM = {
       preset: { piece: "earrings", shape: "oval", design: "blooms", colour: "Rose pink", tint: "Crystal clear", flakes: "None", metal: "Silver" } },
     { image: "images/art/earrings-violet-1.jpg", label: "Violet statice earrings",
       preset: { piece: "earrings", shape: "teardrop", design: "breath", colour: "Violet", tint: "Crystal clear", flakes: "Gold", metal: "Silver" } },
+    { image: "images/art/keyring-a-1.jpg",      label: "Blush initial A",
+      preset: { piece: "keyring", shape: "letter", text: "A", design: "breath", colour: "Rose pink", tint: "Blush", flakes: "Silver", metal: "Silver" } },
     { image: "images/art/keychain-2.jpg",       label: "Key ring, styled",
       preset: { piece: "keyring", shape: "letter", text: "A", design: "petals", colour: "Meadow mix", flakes: "Gold", metal: "Gold" } },
   ],

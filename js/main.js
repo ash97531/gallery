@@ -23,7 +23,9 @@
   /* Intrinsic sizes of the catalogue photos, so lazy images reserve their space and
      links like #walls land in the right place on phones. Most photos are 1200 × 1600. */
   const SIZES = { "buddha-1": [900, 1600], "kalam-1": [960, 1370], "portrait-laugh-1": [1205, 1600],
-    "warli-1": [1, 1], "earrings-red-1": [1, 1], "earrings-violet-1": [1, 1], "keychain-1": [1, 1], "pendant-1": [1, 1] };
+    "warli-1": [1, 1], "earrings-red-1": [1, 1], "earrings-violet-1": [1, 1], "keychain-1": [1, 1], "pendant-1": [1, 1],
+    "clay-miles-1": [1, 1], "clay-deadpool-1": [1, 1], "clay-venom-1": [1, 1],
+    "keyring-a-1": [1, 1] };
   const dims = (src) => {
     const [w, h] = SIZES[(src.match(/([\w-]+)\.jpg$/) || [])[1]] || [1200, 1600];
     return `width="${w}" height="${h}"`;
@@ -44,8 +46,13 @@
           <figcaption><span>${a.title}</span><span class="card__open">Open ↗</span></figcaption>
         </div>
       </div>
-    </figure>`).join("");
+    </figure>`).join("") +
+    /* Pointer targets at each card's resting spot. A lifted card grows and rises, which used to
+       slide it out from under the cursor and back, so hover flickered between neighbours. */
+    deckWorks.map((a, i) => `<span class="card__hit" data-id="${a.id}" data-cursor aria-hidden="true" style="z-index:${100 + deckWorks.length - i}"></span>`).join("");
   const cards = $$(".card", deck);
+  const hits = $$(".card__hit", deck);
+  const cardOf = (el) => el && cards.find((c) => c.dataset.id === el.dataset.id);
 
   /* Resting pose: stacked, each card a little off the deck. */
   const loose = [[0, 0, -3], [16, -10, 6], [-20, 8, -8], [12, -16, 4], [-14, 12, -5], [22, -4, 9], [-8, 10, -2], [6, 16, 7]];
@@ -63,25 +70,36 @@
       } else {
         [x, y, r] = loose[i % loose.length];
       }
-      c.style.setProperty("--x", `${x}px`);
-      c.style.setProperty("--y", `${y}px`);
-      c.style.setProperty("--r", `${r}deg`);
+      [c, hits[i]].forEach((el) => {
+        el.style.setProperty("--x", `${x}px`);
+        el.style.setProperty("--y", `${y}px`);
+        el.style.setProperty("--r", `${r}deg`);
+      });
     });
   }
 
-  /* Hovering a card lights the hero background with its wall photo. */
-  const bgImgs = $$(".hero__bg img");
-  let bgFront = 0;
-  function setHeroBg(src) {
-    const cur = bgImgs[bgFront];
-    if (src && cur.getAttribute("src") === src && cur.classList.contains("is-on")) return;
-    bgImgs.forEach((im) => im.classList.remove("is-on"));
-    if (!src) return;
-    bgFront = 1 - bgFront;
-    const next = bgImgs[bgFront];
-    next.src = src;
-    requestAnimationFrame(() => next.classList.add("is-on"));
+  /* A pair of stacked photos that cross-fade to the wall photo of whatever is hovered. */
+  function bgLayer(root) {
+    const imgs = root ? $$("img", root) : [];
+    let front = 0;
+    return (src) => {
+      if (!imgs.length) return;
+      const cur = imgs[front];
+      if (src && cur.getAttribute("src") === src && cur.classList.contains("is-on")) return;
+      imgs.forEach((im) => im.classList.remove("is-on"));
+      if (!src) return;
+      front = 1 - front;
+      const next = imgs[front];
+      next.src = src;
+      requestAnimationFrame(() => next.classList.add("is-on"));
+    };
   }
+  /* Hovering a card lights the hero background with its wall photo. */
+  /* With no card picked it rests on HERO_BACKDROP's wall photo. */
+  const heroLayer = bgLayer($(".hero__bg"));
+  const restWork = ARTWORKS.find((a) => a.id === HERO_BACKDROP);
+  const setHeroBg = (src) => heroLayer(src || (restWork ? wallOf(restWork) : null));
+  setHeroBg(null);
 
   const setDeckOpen = (open) => {
     if (deck.classList.contains("is-open") === open) return;
@@ -93,7 +111,10 @@
     layoutDeck();
   };
   const liftCard = (card) => {
-    cards.forEach((c) => c.classList.toggle("is-lift", c === card));
+    cards.forEach((c, i) => {
+      c.classList.toggle("is-lift", c === card);
+      hits[i].classList.toggle("is-lift", c === card);
+    });
     const a = card && deckWorks.find((w) => w.id === +card.dataset.id);
     setHeroBg(a ? wallOf(a) : null);
   };
@@ -102,21 +123,22 @@
   deck.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") setDeckOpen(false); });
   deck.addEventListener("pointerover", (e) => {
     if (e.pointerType !== "mouse") return;
-    const card = e.target.closest(".card");
-    if (card) liftCard(card);
+    const card = cardOf(e.target.closest(".card__hit"));
+    if (card && !card.classList.contains("is-lift")) liftCard(card);
   });
   deck.addEventListener("focusin", (e) => { setDeckOpen(true); liftCard(e.target.closest(".card")); });
   deck.addEventListener("focusout", (e) => { if (!deck.contains(e.relatedTarget)) setDeckOpen(false); });
 
   /* First press flips a card to the finished photo; a second press opens it in the viewer. */
-  function pressCard(card) {
+  function pressCard(card, byKey = false) {
     if (!deck.classList.contains("is-open")) { setDeckOpen(true); liftCard(card); return; }
-    if (card.classList.contains("is-flipped")) { open(+card.dataset.id, deckWorks); return; }
+    if (card.classList.contains("is-flipped")) { open(+card.dataset.id, deckWorks, byKey); return; }
     cards.forEach((c) => c.classList.toggle("is-flipped", c === card));
     liftCard(card);
   }
   deck.addEventListener("click", (e) => {
-    const card = e.target.closest(".card");
+    const t = e.target.closest(".card__hit");
+    const card = t ? cardOf(t) : e.target.closest(".card");
     if (card) pressCard(card);
   });
   deck.addEventListener("keydown", (e) => {
@@ -124,7 +146,7 @@
     const card = e.target.closest(".card");
     if (!card) return;
     e.preventDefault();
-    pressCard(card);
+    pressCard(card, true);
   });
   document.addEventListener("click", (e) => { if (!deck.contains(e.target) && !e.target.closest(".lightbox")) setDeckOpen(false); });
   addEventListener("resize", layoutDeck);
@@ -259,41 +281,86 @@
       <img src="${ex.image}" alt="${ex.label}" loading="lazy" />
       <span>${ex.label}</span>
     </a>`).join("");
-  $("#customPieces").textContent = CUSTOM.pieces.map((p) => p.label).join(" · ");
+  $("#customPieces").textContent = [...CUSTOM.pieces.map((p) => p.label), "Clay art"].join(" · ");
 
-  /* ── Lightbox ── */
+  /* ── Hovering any artwork further down fades its wall photo in behind the page, as the deck does ── */
+  const setPageBg = bgLayer($(".page-bg"));
+  [track, masonry].forEach((box) => {
+    box.addEventListener("pointerover", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const el = e.target.closest("[data-id]");
+      const a = el && byId(+el.dataset.id);
+      if (a) setPageBg(wallOf(a));
+    });
+    box.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") setPageBg(null); });
+  });
+
+  /* ── Lightbox ──
+     The arrows walk through every photo of a piece (the artwork, its room photo, the gallery
+     walls it hangs on) before moving on to the next piece. */
   const lb = $("#lightbox");
   const lbImg = $("#lbImg");
+  const lbViews = $("#lbViews");
   let list = ARTWORKS;
   let idx = 0;
+  let vi = 0;
+  let shots = [];
   let lastFocus = null;
+  let openedByKey = false;
+  let swap = 0;
 
-  function show(src, alt) {
-    lbImg.classList.add("is-swapping");
-    const next = new Image();
-    next.onload = next.onerror = () => {
+  const shotsOf = (a) => {
+    const out = (a.views && a.views.length ? a.views : [{ src: a.image, label: "Artwork" }]).slice();
+    if (typeof WALLS !== "undefined") {
+      WALLS.forEach((w) => {
+        if (w.pieces.some((p) => p.id === a.id) && !out.some((v) => v.src === w.photo)) out.push({ src: w.photo, label: w.name });
+      });
+    }
+    return out;
+  };
+  const whenLoaded = (src) => {
+    const im = new Image();
+    im.src = src;
+    return (im.decode ? im.decode() : new Promise((r) => { im.onload = im.onerror = r; })).catch(() => {});
+  };
+  /* Slide the old photo out and the new one in, in the direction of travel (dir -1, 0 or 1). */
+  function show(src, alt, dir) {
+    const token = ++swap;
+    const first = !lbImg.getAttribute("src");
+    const dx = dir * 70;
+    const out = first || reduceMotion ? null : lbImg.animate(
+      [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-dx}px) scale(0.97)` }],
+      { duration: 240, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" });
+    Promise.all([whenLoaded(src), out && out.finished.catch(() => {})]).then(() => {
+      if (token !== swap) return;
+      lbImg.getAnimations().forEach((an) => an.cancel());
       lbImg.src = src;
       lbImg.alt = alt;
-      lbImg.classList.remove("is-swapping");
-    };
-    next.src = src;
+      lbImg.classList.remove("is-empty");
+      if (!reduceMotion) lbImg.animate(
+        [{ opacity: 0, transform: `translateX(${dx}px) scale(0.97)` }, { opacity: 1, transform: "none" }],
+        { duration: 560, easing: "cubic-bezier(.22,1,.36,1)" });
+    });
   }
-  function render() {
+  function showShot(dir) {
     const a = list[idx];
-    const alt = `${a.title}, ${caption(a)}`;
-    show(a.image, alt);
-    const views = $("#lbViews");
-    views.innerHTML = (a.views || []).map((v, i) => `
-      <button type="button" aria-pressed="${i === 0}" data-src="${v.src}" aria-label="${v.label} view">
-        <img src="${v.src}" alt="" /><span>${v.label}</span>
+    const s = shots[vi];
+    $$("button", lbViews).forEach((b, i) => b.setAttribute("aria-pressed", i === vi));
+    const tag = vi ? ` · ${s.label}` : "";
+    $("#lbIndex").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")} · ${a.series}${tag}`;
+    show(s.src, `${a.title}, ${caption(a)}${vi ? ` (${s.label})` : ""}`, dir);
+    /* fetch the neighbours so the next press is instant */
+    [shots[vi + 1], shots[vi - 1]].forEach((n) => n && whenLoaded(n.src));
+  }
+  function render(dir = 0, fromEnd = false) {
+    const a = list[idx];
+    shots = shotsOf(a);
+    vi = fromEnd ? shots.length - 1 : 0;
+    lbViews.innerHTML = shots.length < 2 ? "" : shots.map((v, i) => `
+      <button type="button" aria-pressed="${i === vi}" aria-label="${v.label} view">
+        <img src="${v.src}" alt="" loading="lazy" /><span>${v.label}</span>
       </button>`).join("");
-    views.onclick = (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      $$("button", views).forEach((x) => x.setAttribute("aria-pressed", x === b));
-      show(b.dataset.src, `${alt} (${b.textContent.trim()} view)`);
-    };
-    $("#lbIndex").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")} · ${a.series}`;
+    showShot(dir);
     $("#lbTitle").textContent = a.title;
     $("#lbMeta").textContent = [a.year, a.medium, a.size].filter(Boolean).join("\n");
     $("#lbNote").textContent = a.note ? `“${a.note}”` : "";
@@ -302,25 +369,43 @@
     lbCustom.hidden = !a.customize;
     if (a.customize) lbCustom.href = customUrl(a.customize);
   }
-  function open(id, fromList) {
+  function open(id, fromList, byKey = false) {
+    openedByKey = byKey;
     list = fromList;
     idx = Math.max(0, list.findIndex((a) => a.id === id));
     lastFocus = document.activeElement;
     lb.hidden = false;
+    lbImg.removeAttribute("src");
+    lbImg.classList.add("is-empty");
     floatBtn.classList.add("is-muted");
     requestAnimationFrame(() => lb.classList.add("is-open"));
     document.body.style.overflow = "hidden";
     render();
-    $(".lightbox__close").focus();
+    /* Keyboard users land on Close. After a tap or click the dialog itself takes focus, so
+       phones don't draw their (blue) focus ring around the Close button. */
+    (byKey ? $(".lightbox__close") : lb).focus({ preventScroll: true });
   }
   function close() {
     lb.classList.remove("is-open");
     floatBtn.classList.remove("is-muted");
     document.body.style.overflow = "";
     setTimeout(() => (lb.hidden = true), 400);
-    lastFocus && lastFocus.focus();
+    if (openedByKey && lastFocus) lastFocus.focus({ preventScroll: true });
+    else if (lb.contains(document.activeElement)) document.activeElement.blur();
   }
-  const go = (d) => { idx = (idx + d + list.length) % list.length; render(); };
+  const go = (d) => {
+    if (vi + d >= 0 && vi + d < shots.length) { vi += d; showShot(d); return; }
+    idx = (idx + d + list.length) % list.length;
+    render(d, d < 0);
+  };
+  lbViews.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    const i = b ? $$("button", lbViews).indexOf(b) : -1;
+    if (i < 0 || i === vi) return;
+    const d = i > vi ? 1 : -1;
+    vi = i;
+    showShot(d);
+  });
 
   function bindOpen(container, getList) {
     const handler = (e) => {
@@ -329,7 +414,7 @@
       const el = e.target.closest("[data-id]");
       if (!el) return;
       e.preventDefault();
-      open(+el.dataset.id, getList());
+      open(+el.dataset.id, getList(), e.type === "keydown");
     };
     container.addEventListener("click", handler);
     container.addEventListener("keydown", handler);
@@ -357,7 +442,10 @@
         <i class="walls__swatch wall--${w.wall}" aria-hidden="true"></i><span>${w.name}</span>
       </button>`).join("");
 
+    let layer = wallInner;
+    let first = true;
     function drawWall(i) {
+      const dir = Math.sign(i - current) || 1;
       current = (i + WALLS.length) % WALLS.length;
       const w = WALLS[current];
       $$(".walls__tab", tabs).forEach((t, j) => t.setAttribute("aria-selected", j === current));
@@ -374,9 +462,34 @@
         return `<button type="button" class="wf" data-id="${a.id}" style="left:${l}%;top:${t}%;width:${bw}%;height:${bh}%"
           aria-label="${a.title}"><span class="wf__tag">${a.title}</span></button>`;
       }).join("");
-      wallInner.classList.remove("is-in");
-      wallInner.innerHTML = `<img class="wall__photo" src="${w.photo}" width="2000" height="1333" alt="${w.alt}" decoding="async" /><div class="wall__shade" aria-hidden="true"></div>${spots}`;
-      requestAnimationFrame(() => requestAnimationFrame(() => wallInner.classList.add("is-in")));
+      /* The new photo slides in over the old one, which drifts the other way and fades. */
+      const html = `<img class="wall__photo" src="${w.photo}" width="2000" height="1333" alt="${w.alt}" decoding="async" /><div class="wall__shade" aria-hidden="true"></div>${spots}`;
+      wallEl.style.setProperty("--dir", dir);
+      if (first || reduceMotion) {
+        first = false;
+        layer.innerHTML = html;
+        layer.classList.add("is-in");
+      } else {
+        const old = layer;
+        layer = document.createElement("div");
+        layer.className = "wall__inner is-enter";
+        layer.innerHTML = html;
+        wallEl.appendChild(layer);
+        const mine = layer;
+        const photo = $("img", mine);
+        (photo.decode ? photo.decode() : Promise.resolve()).catch(() => {}).then(() => requestAnimationFrame(() => {
+          if (mine !== layer) return;
+          mine.classList.remove("is-enter");
+          mine.classList.add("is-in");
+          $$(".wall__inner", wallEl).forEach((el) => {
+            if (el === mine) return;
+            el.classList.add("is-leave");
+            el.classList.remove("is-in");
+            setTimeout(() => el.remove(), 900);
+          });
+        }));
+        old.setAttribute("aria-hidden", "true");
+      }
       const works = worksOn(w);
       const subject = encodeURIComponent(`Wall set: ${w.name}`);
       const body = encodeURIComponent(`Hi, I'd love to know more about the "${w.name}" set:\n${works.map((a) => `• ${a.title}`).join("\n")}\n`);
@@ -414,7 +527,7 @@
       if (Math.abs(dx) > 50) drawWall(current + (dx < 0 ? 1 : -1));
       wallX = null;
     });
-    bindOpen(wallInner, () => worksOn(WALLS[current]));
+    bindOpen(wallEl, () => worksOn(WALLS[current]));
     bindOpen(info, () => worksOn(WALLS[current]));
     drawWall(0);
     /* fetch the other wall photos once the page is idle, so switching walls is instant */

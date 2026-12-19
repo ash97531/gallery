@@ -24,6 +24,9 @@ let canvasEl, active = false, onScreen = true, raf = 0, last = 0;
 let angle = -0.35, vel = 0, tilt = 0, dragging = false, px = 0, py = 0, resumeAt = 0;
 const SPIN = reduceMotion ? 0 : 0.5; /* radians a second */
 let buildId = 0, lastSig = "";
+/* The camera moves in or out so each piece fills most of the disc (see frame()). */
+const FAR = 3.9, NEAR = 1.9, FILL_W = 0.8, FILL_H = 0.92, HALF_FOV = Math.tan((30 / 2) * Math.PI / 180);
+let camZ = FAR, rootY = 0;
 
 function init(canvas) {
   canvasEl = canvas;
@@ -97,9 +100,15 @@ function paintBackdrop(force) {
   const v = x.createRadialGradient(n * 0.42, n * 0.38, n * 0.1, n / 2, n / 2, n * 0.72);
   v.addColorStop(0, "rgba(255,250,240,.18)"); v.addColorStop(1, "rgba(60,45,30,.35)");
   x.fillStyle = v; x.fillRect(0, 0, n, n);
-  if (dark) { x.globalCompositeOperation = "multiply"; x.fillStyle = "#3a332b"; x.fillRect(0, 0, n, n); x.globalCompositeOperation = "source-over"; }
+  /* Lights off: the piece stays lit as on a spotlit plinth in a dark room. The stone behind it,
+     which the clear resin shows through, keeps its colour; only the far edges dim a little. */
+  if (dark) {
+    const g = x.createRadialGradient(n / 2, n / 2, n * 0.14, n / 2, n / 2, n * 0.42);
+    g.addColorStop(0, "#fff"); g.addColorStop(1, "#cbc2b7");
+    x.globalCompositeOperation = "multiply"; x.fillStyle = g; x.fillRect(0, 0, n, n); x.globalCompositeOperation = "source-over";
+  }
   backdropTex.needsUpdate = true;
-  renderer.toneMappingExposure = dark ? 0.85 : 1.0;
+  renderer.toneMappingExposure = dark ? 0.97 : 1.0;
   wake();
 }
 
@@ -127,9 +136,13 @@ function tick(now) {
     tilt *= 1 - Math.min(1, dt * 1.5);
   }
   root.rotation.set(tilt, angle, 0);
+  const ease = reduceMotion ? 1 : Math.min(1, dt * 4);
+  camera.position.z += (camZ - camera.position.z) * ease;
+  root.position.y += (rootY - root.position.y) * ease;
   renderer.render(scene, camera);
+  const settling = Math.abs(camZ - camera.position.z) > 0.001 || Math.abs(rootY - root.position.y) > 0.001;
   /* keep going while it moves; stop once it is still, to save the battery */
-  if (dragging || Math.abs(vel) > 0.002 || Math.abs(tilt) > 0.002 || SPIN) raf = requestAnimationFrame(tick);
+  if (dragging || settling || Math.abs(vel) > 0.002 || Math.abs(tilt) > 0.002 || SPIN) raf = requestAnimationFrame(tick);
 }
 
 /* ── Tracing an outline into the shapes three.js extrudes ── */
@@ -359,9 +372,11 @@ function finding(it, holes, metal) {
       m.compose(new THREE.Vector3(c.x + rx * Math.cos(t), c.y + ry * Math.sin(t), 0), q.multiply(spin), new THREE.Vector3(1, 1, 1));
       links.setMatrixAt(i, m);
     }
+    links.userData.noFrame = true; /* framed on the charm; the chain may run past the edge */
     g.add(links);
     const clasp = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.07, 6, 14), metal);
     clasp.rotation.z = Math.PI / 2; clasp.position.set(c.x, c.y + ry, 0);
+    clasp.userData.noFrame = true;
     g.add(clasp);
   }
   return g;
@@ -403,10 +418,38 @@ async function show(canvas, spec) {
   }
   for (const it of spec.items) {
     if (it.type === "sprite") root.add(finding(it, holes, metal));
-    else if (it.type === "cord") root.add(cord(it));
+    else if (it.type === "cord") {
+      const c = cord(it);
+      c.traverse((o) => { o.userData.noFrame = true; });
+      root.add(c);
+    }
   }
+  frame();
   active = true;
   wake();
+}
+
+/* Fit the camera to the piece: centre it vertically and come close enough that it fills about 90% of the height
+   (the disc is round, so tall pieces have room) and 80% of the width, taken as the widest it gets while turning. */
+function frame() {
+  const rot = root.rotation.clone(), pos = root.position.clone();
+  root.rotation.set(0, 0, 0);
+  root.position.set(0, 0, 0);
+  root.updateMatrixWorld(true);
+  /* the piece itself and the hardware on it; chains and cords may run past the edge */
+  const box = new THREE.Box3(), part = new THREE.Box3();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.noFrame) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+  });
+  root.rotation.copy(rot);
+  root.position.copy(pos);
+  if (box.isEmpty()) return;
+  const halfW = Math.max(Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.z), Math.abs(box.max.z));
+  const halfH = (box.max.y - box.min.y) / 2;
+  rootY = -(box.max.y + box.min.y) / 2 + 0.04;
+  camZ = Math.min(FAR, Math.max(NEAR, Math.max(halfW / FILL_W, halfH / FILL_H) / HALF_FOV));
 }
 
 function pause() { active = false; }

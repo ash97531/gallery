@@ -239,6 +239,7 @@
         : `Up to ${shapeDef.letters} letters or numbers${shapeDef.letters > 3 ? ", one per bead" : ""}.`;
     }
     $$(".cz__group:not([hidden]) .cz__label").forEach((el, i) => el.setAttribute("data-n", String(i + 1).padStart(2, "0")));
+    syncOptions();
   }
 
   function pop() {
@@ -295,6 +296,125 @@
     renderShapes(); sync(); draw(); pop();
     $(".cz__builder").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   });
+
+  /* ── Phones: a floating rail of option buttons on the right. Tapping one floats that option's
+     choices in a pill near the bottom: one row you slide sideways. The preview keeps its size. ── */
+  const OPTS = [
+    ["pieces", "Piece", '<circle cx="12" cy="6" r="3.2"/><rect x="6.5" y="10.5" width="11" height="10" rx="3"/>'],
+    ["shapes", "Shape", '<circle cx="8" cy="8" r="4"/><rect x="13" y="13" width="7" height="7" rx="1.2"/><path d="M16.5 3.5l3.5 6h-7z"/>'],
+    ["text", "Letter", '<path d="M6 20L12 4l6 16M8.3 14h7.4"/>'],
+    ["designs", "Inside", '<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c-2-3-1-6 0-6.5 1 .5 2 3.5 0 6.5zM12 14.2c2 3 1 6 0 6.5-1-.5-2-3.5 0-6.5zM9.8 12c-3-2-6-1-6.5 0 .5 1 3.5 2 6.5 0zM14.2 12c3 2 6 1 6.5 0-.5-1-3.5-2-6.5 0z"/>'],
+    ["colours", "Colour", '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 1.8-1 1.2-2-.7-1.2.1-2.6 1.5-2.6H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'],
+    ["tints", "Tint", '<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/>'],
+    ["flakes", "Flakes", '<path d="M12 3l1.9 6.6L20.5 12l-6.6 1.9L12 21l-1.9-7.1L3.5 12l6.6-2.4z"/>'],
+    ["metals", "Metal", '<circle cx="12" cy="13.5" r="6.5"/><path d="M9 5.5l3-2.5 3 2.5"/>'],
+  ];
+  const groupOf = (key) => $(key === "text" ? "#textGroup" : `#${key}`).closest(".cz__group");
+  const panel = $("#panel");
+  const phone = matchMedia("(max-width: 900px)");
+  const rail = document.createElement("nav");
+  rail.className = "cz-rail";
+  rail.setAttribute("aria-label", "Options");
+  rail.innerHTML = OPTS.map(([key, label, icon]) => `
+    <button type="button" class="cz-opt" data-opt="${key}" aria-pressed="false" aria-controls="panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
+      <span>${label}</span>
+    </button>`).join("");
+  document.body.appendChild(rail);
+  let activeKey = null;
+  const PILL = 96; /* room the floating pill takes at the bottom, margin included */
+
+  function syncOptions() {
+    if (activeKey && groupOf(activeKey).hidden) activeKey = null;
+    OPTS.forEach(([k]) => groupOf(k).classList.toggle("is-active", k === activeKey));
+    panel.classList.toggle("is-floating", !!activeKey);
+    $$(".cz-opt", rail).forEach((b) => {
+      b.hidden = groupOf(b.dataset.opt).hidden;
+      b.setAttribute("aria-pressed", String(b.dataset.opt === activeKey));
+    });
+    queueRail();
+  }
+  /* Bring the whole preview into view between the nav bar and the pill. */
+  function showPreview() {
+    if (!phone.matches) return;
+    const s = $("#stage").getBoundingClientRect();
+    if (s.top < 64 || s.bottom > innerHeight - PILL - 8) {
+      scrollTo({ top: scrollY + s.top - 72, behavior: reduceMotion ? "auto" : "smooth" });
+    }
+  }
+  function pick(key) {
+    activeKey = activeKey === key ? null : key;
+    syncOptions();
+    if (!activeKey) return;
+    /* start the row at the current choice */
+    const row = $(".chips, .pieces", groupOf(activeKey));
+    const on = row && $("input:checked", row);
+    if (row) row.scrollLeft = on ? Math.max(0, on.parentElement.offsetLeft - row.offsetLeft - 24) : 0;
+    showPreview();
+  }
+  const closePill = () => { if (activeKey) { activeKey = null; syncOptions(); } };
+  rail.addEventListener("click", (e) => {
+    const b = e.target.closest(".cz-opt");
+    if (b) pick(b.dataset.opt);
+  });
+  /* a tap anywhere else (but the preview, which you drag to turn) puts the pill away */
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#panel, .cz-rail, #stage, .cz__views")) closePill();
+  });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") closePill(); });
+  phone.addEventListener("change", closePill);
+  new IntersectionObserver(([e]) => {
+    rail.classList.toggle("is-shown", e.isIntersecting);
+    if (!e.isIntersecting) closePill();
+  }, { threshold: 0.3 }).observe($("#stage"));
+
+  /* keep the rail level with the preview disc, clear of the nav bar and the pill */
+  let railTick = 0;
+  const placeRail = () => {
+    railTick = 0;
+    if (!phone.matches) return;
+    const s = $("#stage").getBoundingClientRect(), h = rail.offsetHeight;
+    const floor = innerHeight - (activeKey ? PILL + 4 : 12);
+    const mid = Math.min(floor - h / 2, Math.max(76 + h / 2, s.top + s.height / 2));
+    rail.style.top = `${Math.round(mid)}px`;
+  };
+  function queueRail() { if (!railTick) railTick = requestAnimationFrame(placeRail); }
+  addEventListener("scroll", queueRail, { passive: true });
+  addEventListener("resize", queueRail);
+
+  /* ── Clay art: no builder, just a request. Tell the artist what to sculpt and how it is worn. ── */
+  const CLAY_KINDS = ["Keyring", "Bag charm", "Fridge magnet", "Pendant"];
+  const clayWorks = ARTWORKS.filter((a) => a.series === "Clay Art");
+  $("#clayWorks").innerHTML = clayWorks.map((a, i) => `
+    <button type="button" class="custom__ex reveal" data-clay="${a.id}" style="--i:${i}" data-cursor aria-label="Start from ${a.title}">
+      <img src="${a.image}" alt="" loading="lazy" />
+      <span>${a.title}</span>
+    </button>`).join("");
+  $("#clayKinds").innerHTML = CLAY_KINDS.map((k, i) => `
+    <label class="chip chip--plain"><input type="radio" name="claykind" value="${k}" ${i ? "" : "checked"} />${k}</label>`).join("");
+  const clayLink = () => {
+    const what = $("#clayWhat").value.trim();
+    const kind = $("#clayKinds input:checked").value;
+    const notes = $("#clayNotes").value.trim();
+    const lines = [`What: ${what || "(not said yet)"}`, `Made as: ${kind}`, ...(notes ? [`Notes: ${notes}`] : [])];
+    $("#clayRequest").href = `mailto:${ARTIST.email}?subject=${encodeURIComponent(`Clay art request${what ? `: ${what}` : ""}`)}` +
+      `&body=${encodeURIComponent(`Hi ${ARTIST.name},\n\nI'd like a clay piece made:\n${lines.join("\n")}\n\nI've attached a reference photo.\n\nThank you!`)}`;
+  };
+  $("#clayForm").addEventListener("input", clayLink);
+  $("#clayForm").addEventListener("change", clayLink);
+  /* picking one of her pieces starts the request from it */
+  $("#clayWorks").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-clay]");
+    if (!b) return;
+    const a = clayWorks.find((w) => w.id === +b.dataset.clay);
+    $("#clayWhat").value = `Something like ${a.title}`;
+    clayLink();
+    $("#clayWhat").focus({ preventScroll: true });
+  });
+  clayLink();
+  if (params.get("piece") === "clay") {
+    requestAnimationFrame(() => $("#clay").scrollIntoView({ behavior: "auto", block: "start" }));
+  }
 
   draw();
   Site.reveal();

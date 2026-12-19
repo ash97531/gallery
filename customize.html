@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=15" />
-  <link rel="stylesheet" href="css/customize.css?v=12" />
+  <link rel="stylesheet" href="css/style.css?v=24" />
+  <link rel="stylesheet" href="css/customize.css?v=18" />
 </head>
 <body class="is-loaded page-custom">
 
@@ -47,7 +47,7 @@
       <a class="cz__back" href="index.html#custom">← Back to the gallery</a>
       <p class="eyebrow">Made to order · <span data-artist="studio"></span></p>
       <h1 class="cz__title">Design your <em>own</em></h1>
-      <p class="cz__sub">Every piece is poured by hand in clear resin around real pressed flowers. Pick the piece, the shape and what goes inside; the preview changes as you choose. When it looks right, send the request.</p>
+      <p class="cz__sub">Every piece is poured by hand in clear resin around real pressed flowers. Pick the piece, the shape and what goes inside; the preview changes as you choose. When it looks right, send the request. Thinking of a gift? Nobody else will have one like it.</p>
     </header>
 
     <section class="cz__builder" aria-label="Customise your piece">
@@ -107,6 +107,29 @@
       </form>
     </section>
 
+    <figure class="saying reveal" data-sayings="gift" data-label="Made for one person"></figure>
+
+    <section class="cz__clay" id="clay" aria-labelledby="clayTitle">
+      <p class="eyebrow reveal">Clay art · made to order</p>
+      <h2 class="section-title reveal" id="clayTitle">A clay <em>keyring</em> of anything</h2>
+      <p class="cz__sub reveal">A character, a pet, a face, a little model of something you love. <span data-artist="name"></span> sculpts it in clay, paints it by hand and varnishes it. Tell her what you'd like, and send a photo to work from.</p>
+      <div class="cz__clay-grid">
+        <div class="cz__clay-works" id="clayWorks"></div>
+        <form class="cz__clay-form" id="clayForm" onsubmit="return false">
+          <label class="cz__label" for="clayWhat">What should it be?</label>
+          <input class="cz__field" id="clayWhat" maxlength="80" autocomplete="off" placeholder="e.g. my cat Mochi, an Iron Man helmet" />
+          <p class="cz__label" id="clayKindLabel">Made as</p>
+          <div class="chips" id="clayKinds" role="radiogroup" aria-labelledby="clayKindLabel"></div>
+          <label class="cz__label" for="clayNotes">Colours, size or anything else</label>
+          <textarea class="cz__field" id="clayNotes" rows="3" placeholder="Optional"></textarea>
+          <div class="cz__actions">
+            <a class="btn-pill" id="clayRequest" data-cursor>Request this piece →</a>
+          </div>
+          <p class="cz__note">Your email app opens with the details filled in. Attach a reference photo before you send it.</p>
+        </form>
+      </div>
+    </section>
+
     <section class="cz__examples">
       <p class="eyebrow reveal">Already made</p>
       <h2 class="section-title reveal">From the <em>studio</em></h2>
@@ -121,16 +144,16 @@
     <a href="index.html">Back to the gallery ↑</a>
   </footer>
 
-  <script src="js/artworks.js?v=11"></script>
-  <script src="js/common.js?v=10"></script>
-  <script src="js/resin.js?v=9"></script>
-  <script src="js/customize.js?v=17"></script>
+  <script src="js/artworks.js?v=18"></script>
+  <script src="js/common.js?v=11"></script>
+  <script src="js/resin.js?v=10"></script>
+  <script src="js/customize.js?v=23"></script>
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
     } }
   </script>
-  <script type="module" src="js/resin3d.js?v=5"></script>
+  <script type="module" src="js/resin3d.js?v=9"></script>
 </body>
 </html>
