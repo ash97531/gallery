@@ -255,7 +255,8 @@
   }
   const floatBtn = $(".float-custom");
   function onScroll() {
-    floatBtn.classList.toggle("is-shown", scrollY > innerHeight * 0.7);
+    /* Phones show it from the start: it stands in for the hero's gift button there. */
+    floatBtn.classList.toggle("is-shown", scrollY > innerHeight * 0.7 || !pinned());
     if (!pinned()) return;
     const rect = exhibit.getBoundingClientRect();
     const distance = track.scrollWidth - innerWidth;
@@ -263,6 +264,19 @@
     track.style.transform = `translate3d(${-p * distance}px,0,0)`;
     bar.style.transform = `scaleX(${p})`;
   }
+  /* Phones: the swipeable hall gets side room so its first and last paintings can sit in the middle. */
+  function padHall() {
+    const works = $$(".work", track);
+    if (pinned() || !works.length) { track.style.paddingLeft = track.style.paddingRight = ""; return; }
+    const side = (w) => `${Math.max(16, (track.clientWidth - w.offsetWidth) / 2)}px`;
+    track.style.paddingLeft = side(works[0]);
+    track.style.paddingRight = side(works[works.length - 1]);
+  }
+  $$(".work img", track).forEach((im) => im.addEventListener("load", padHall));
+  addEventListener("load", padHall);
+  addEventListener("resize", padHall);
+  padHall();
+
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", () => { sizeExhibit(); onScroll(); });
   addEventListener("load", () => { sizeExhibit(); onScroll(); });

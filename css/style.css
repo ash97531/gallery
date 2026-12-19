@@ -975,3 +975,76 @@ body.lights-off .wall__shade { background: radial-gradient(ellipse 60% 70% at 50
   .reveal { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
 }
+
+/* ───────── Phones: a calm first screen ─────────
+   The first screen holds only the name, the words and the Warli room behind them.
+   The card stack comes after a scroll. The floating button is a plain gift icon. */
+.float-custom__gift { display: none; }
+@media (max-width: 860px) {
+  .hero {
+    display: flex; flex-direction: column; align-items: stretch;
+    gap: 0; padding: 0 var(--pad) 3rem; min-height: 0;
+    overflow-x: clip; /* the fanned cards may reach past the screen edge */
+  }
+  .hero__text {
+    min-height: 100svh; padding: 5rem 0 6.5rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .hero .eyebrow { margin: 0 0 0.4rem; }
+  .hero__title { margin: 0; font-size: clamp(4rem, 21vw, 6.5rem); }
+  .hero__tagline { margin: 1.1rem auto 1.6rem; max-width: 28ch; font-size: 1.02rem; }
+  .hero .saying.saying--hero { margin: 0 auto; padding: 0; border: 0; text-align: center; }
+  .hero .saying.saying--hero .saying__stack { margin: 0 auto; width: min(100%, 24ch); font-size: 1.25rem; }
+  .hero .saying.saying--hero .saying__dots { justify-content: center; margin-top: 0.7rem; }
+  /* Only a small round arrow at the foot of the first screen */
+  .hero__ctas { position: absolute; left: 50%; bottom: 1.8rem; translate: -50% 0; }
+  body.is-loaded .hero__ctas.reveal { opacity: 1; transform: none; transition-delay: 1.2s; }
+  .hero__gift { display: none; }
+  .hero__cta { width: 44px; height: 44px; padding: 0; justify-content: center; border-color: var(--line); color: var(--ink-soft); }
+  .hero__cta span { display: none; }
+  .hero__cta svg { width: 16px; height: 16px; }
+  /* The room fills the first screen, kept faint behind the words and stronger towards the foot */
+  .hero__bg {
+    bottom: auto; height: 100svh;
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,.3) 52%, #000 82%, transparent 100%);
+            mask-image: linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,.3) 52%, #000 82%, transparent 100%);
+  }
+  .deck-wrap { margin: 0 calc(-1 * var(--pad)); }
+  .deck { height: min(94vw, 560px); max-height: none; }
+  .card, .card__hit { width: 64vw; max-width: 380px; }
+}
+@media (max-width: 560px) {
+  .float-custom { width: 50px; height: 50px; padding: 0; justify-content: center; background: var(--accent); color: #fff; }
+  .float-custom__spark, .float-custom__long { display: none; }
+  .float-custom__gift { display: block; width: 21px; height: 21px; }
+}
+
+/* ───────── Phones: images sit centred and use the width ───────── */
+@media (max-width: 760px) {
+  /* Collection: less side padding, the photos behind peek out evenly, and no tilt left stuck after a tap */
+  .tile { padding: 0.9rem 0.7rem; }
+  /* A touch more mat inside every frame */
+  .tile__card { padding: 9px; }
+  .tile__cap { margin: 9px; }
+  .work__frame { padding: 14px; }
+  .custom__ex { padding: 11px; }
+  .tile__card--peek[data-peek="1"] { transform: translate(7px, -7px) rotate(2.5deg); }
+  .tile__card--peek[data-peek="2"] { transform: translate(-7px, -5px) rotate(-2.5deg); }
+  .tile__card--peek[data-peek="3"] { transform: translate(0, 9px) rotate(1.5deg); }
+  /* Customisables: one swipeable row instead of five full-width cards */
+  .custom__strip {
+    display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin-inline: calc(-1 * var(--pad)); padding: 0.6rem var(--pad) 1.2rem;
+    scrollbar-width: none;
+  }
+  .custom__strip::-webkit-scrollbar { display: none; }
+  .custom__ex { flex: 0 0 68vw; scroll-snap-align: center; }
+}
+@media (hover: none) {
+  .tile:hover .tile__card--main, .tile:hover .tile__card--main img { transform: none; }
+  .tile:hover .tile__card--peek[data-peek="1"] { transform: translate(7px, -7px) rotate(2.5deg); }
+  .tile:hover .tile__card--peek[data-peek="2"] { transform: translate(-7px, -5px) rotate(-2.5deg); }
+  .tile:hover .tile__card--peek[data-peek="3"] { transform: translate(0, 9px) rotate(1.5deg); }
+  .custom__ex:hover { transform: none; }
+}
